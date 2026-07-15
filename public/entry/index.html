@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apply -Kanami Unit</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .container { background: #fff; border-radius: 16px; padding: 40px; max-width: 500px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+    h1 { color: #1a1a2e; margin-bottom: 8px; font-size: 24px; }
+    .subtitle { color: #666; margin-bottom: 30px; font-size: 14px; }
+    .form-group { margin-bottom: 20px; }
+    label { display: block; margin-bottom: 6px; font-weight: 600; color: #333; font-size: 14px; }
+    input, textarea, select { width: 100%; padding: 12px 16px; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 14px; transition: border-color 0.2s; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #4f46e5; }
+    textarea { resize: vertical; min-height: 80px; }
+    .btn { background: #ff50e8; color: #fff; border: none; padding: 14px 28px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; width: 100%; transition: background 0.2s; }
+    .btn:hover { background: #b238ca; }
+    .btn:disabled { background: #9ca3af; cursor: not-allowed; }
+    .error { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; display: none; white-space: pre-line; }
+    .success-page { text-align: center; display: none; }
+    .success-page h2 { color: #059669; margin-bottom: 12px; }
+    .success-page p { color: #666; line-height: 1.6; }
+    .success-page .entry-code { font-size: 24px; font-weight: bold; color: #4f46e5; margin: 16px 0; }
+    .hint { font-size: 12px; color: #666; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="formSection">
+      <h1>Kanami Entry</h1>
+      <p class="subtitle">Isi data di bawah untuk mendaftar sebagai anggota komunitas editing video kami.</p>
+      
+      <div class="error" id="errorMsg"></div>
+      
+      <form id="entryForm">
+        <div class="form-group">
+          <label for="name">Nama</label>
+          <input type="text" id="name" name="name" required maxlength="100" placeholder="Masukkan nama lengkap">
+        </div>
+        
+        <div class="form-group">
+          <label for="age">Umur *</label>
+          <input type="number" id="age" name="age" required min="10" max="100" placeholder="Masukkan umur">
+        </div>
+        
+        <div class="form-group">
+          <label for="whatsapp">Nomor WhatsApp *</label>
+          <input type="tel" id="whatsapp" name="whatsapp" required placeholder="Contoh: 08123456789" pattern="[0-9+\-\s()]{8,20}">
+          <p class="hint">Gunakan nomor WhatsApp aktif. Satu nomor hanya bisa mendaftar sekali.</p>
+        </div>
+        
+        <div class="form-group">
+          <label for="edit_link">Link Hasil Edit *</label>
+          <input type="url" id="edit_link" name="edit_link" required placeholder="https://..." >
+          <p class="hint">Link YouTube, Instagram, TikTok, atau platform lainnya.</p>
+        </div>
+        
+        <div class="form-group">
+          <label for="software">Software yang Digunakan *</label>
+          <input type="text" id="software" name="software" required maxlength="100" placeholder="Contoh: Adobe After Effects">
+        </div>
+        
+        <div class="form-group">
+          <label for="notes">Ada yang mau disampaikan?</label>
+          <textarea id="notes" name="notes" maxlength="500" placeholder="Opsional - ceritakan pengalaman atau motivasi kamu..."></textarea>
+        </div>
+        
+        <button type="submit" class="btn" id="submitBtn">Kirim Pendaftaran</button>
+      </form>
+    </div>
+
+    <div class="success-page" id="successSection">
+      <h2>Pendaftaran Berhasil!</h2>
+      <p>Terima kasih telah mendaftar.</p>
+      <div class="entry-code" id="entryCode"></div>
+      <p>Simpan kode di atas untuk tracking pendaftaran kamu.<br>Kami akan menghubungi melalui WhatsApp setelah penilaian.</p>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('entryForm');
+    const errorMsg = document.getElementById('errorMsg');
+    const submitBtn = document.getElementById('submitBtn');
+    const formSection = document.getElementById('formSection');
+    const successSection = document.getElementById('successSection');
+    const entryCodeEl = document.getElementById('entryCode');
+
+    const formatValidationErrors = (errors = []) => {
+      if (!Array.isArray(errors) || errors.length === 0) {
+        return 'Terjadi kesalahan. Silakan coba lagi.';
+      }
+
+      return errors.map((err) => {
+        const field = err.path || err.param || 'field';
+        return `${field}: ${err.msg}`;
+      }).join('\n');
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorMsg.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mengirim...';
+
+      const data = {
+        name: document.getElementById('name').value.trim(),
+        age: parseInt(document.getElementById('age').value),
+        whatsapp: document.getElementById('whatsapp').value.trim(),
+        edit_link: document.getElementById('edit_link').value.trim(),
+        software: document.getElementById('software').value.trim(),
+        notes: document.getElementById('notes').value.trim()
+      };
+
+      try {
+        const res = await fetch('/api/entries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+
+        if (res.ok && result.success) {
+          formSection.style.display = 'none';
+          successSection.style.display = 'block';
+          entryCodeEl.textContent = result.data.entry_code;
+          return;
+        }
+
+        let msg = result.message || 'Terjadi kesalahan. Silakan coba lagi.';
+        if (Array.isArray(result.errors) && result.errors.length > 0) {
+          msg = formatValidationErrors(result.errors);
+        } else if (res.status === 409) {
+          msg = 'Nomor WhatsApp ini sudah pernah mendaftar.';
+        }
+
+        errorMsg.textContent = msg;
+        errorMsg.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Kirim Pendaftaran';
+      } catch (err) {
+        errorMsg.textContent = 'Koneksi gagal. Periksa internet Anda.';
+        errorMsg.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Kirim Pendaftaran';
+      }
+    });
+  </script>
+</body>
+</html>

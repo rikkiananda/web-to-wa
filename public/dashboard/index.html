@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Recruitment System</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f3f4f6; }
+    
+    /* Login Page */
+    .login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); }
+    .login-box { background: #fff; border-radius: 16px; padding: 40px; max-width: 400px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+    .login-box h1 { color: #1a1a2e; margin-bottom: 24px; text-align: center; }
+    
+    /* Layout */
+    .app { display: none; }
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 240px; background: #1a1a2e; color: #fff; padding: 20px 0; overflow-y: auto; }
+    .sidebar h2 { padding: 0 20px; margin-bottom: 30px; font-size: 18px; color: #a5b4fc; }
+    .sidebar nav a { display: block; padding: 12px 20px; color: #d1d5db; text-decoration: none; transition: all 0.2s; cursor: pointer; }
+    .sidebar nav a:hover, .sidebar nav a.active { background: rgba(255,255,255,0.1); color: #fff; }
+    .sidebar .logout { position: absolute; bottom: 20px; left: 0; right: 0; }
+    .main { margin-left: 240px; padding: 30px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .header h1 { font-size: 24px; color: #1a1a2e; }
+    .user-info { color: #666; font-size: 14px; }
+    
+    /* Components */
+    .card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: #fff; border-radius: 12px; padding: 20px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .stat-card .number { font-size: 32px; font-weight: bold; color: #4f46e5; }
+    .stat-card .label { color: #666; font-size: 13px; margin-top: 4px; }
+    
+    .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+    .btn-primary { background: #4f46e5; color: #fff; }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    
+    input, textarea, select { padding: 10px 14px; border: 2px solid #e1e5e9; border-radius: 8px; font-size: 14px; width: 100%; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #4f46e5; }
+    textarea { resize: vertical; min-height: 80px; }
+    
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 600; color: #333; font-size: 14px; }
+    
+    /* Table */
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+    th { font-weight: 600; color: #374151; font-size: 13px; background: #f9fafb; }
+    td { font-size: 14px; }
+    
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-accepted { background: #d1fae5; color: #065f46; }
+    .badge-rejected { background: #fee2e2; color: #991b1b; }
+    
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filter-btn { padding: 6px 14px; border-radius: 20px; border: 2px solid #e5e7eb; background: #fff; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+    .filter-btn.active { border-color: #4f46e5; background: #eef2ff; color: #4f46e5; }
+    
+    .detail-row { display: flex; margin-bottom: 12px; }
+    .detail-label { font-weight: 600; color: #666; width: 140px; flex-shrink: 0; }
+    .detail-value { color: #333; }
+    .detail-value a { color: #4f46e5; }
+    
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+    .modal { background: #fff; border-radius: 12px; padding: 30px; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; }
+    .modal h3 { margin-bottom: 20px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 20px; }
+    
+    .error-msg { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 10px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; display: none; }
+    
+    .notif-status { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+    .notif-sent { background: #059669; }
+    .notif-failed { background: #dc2626; }
+    .notif-pending { background: #f59e0b; }
+
+    @media (max-width: 768px) {
+      .sidebar { width: 100%; position: relative; }
+      .main { margin-left: 0; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Login Page -->
+  <div class="login-page" id="loginPage">
+    <div class="login-box">
+      <h1>Dashboard Login</h1>
+      <div class="error-msg" id="loginError"></div>
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="loginUsername" required placeholder="Username">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" required placeholder="Password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div class="app" id="appPage">
+    <div class="sidebar">
+      <h2>Recruitment</h2>
+      <nav>
+        <a class="active" data-page="entries" onclick="showPage('entries')">Entries</a>
+        <a data-page="users" id="navUsers" onclick="showPage('users')" style="display:none;">Manage Users</a>
+        <a data-page="notifications" id="navNotif" onclick="showPage('notifications')" style="display:none;">Notifications</a>
+        <a data-page="bot" id="navBot" onclick="showPage('bot')" style="display:none;">Bot Status</a>
+      </nav>
+      <div class="logout">
+        <a onclick="logout()">Logout</a>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="header">
+        <h1 id="pageTitle">Entries</h1>
+        <span class="user-info" id="userInfo"></span>
+      </div>
+
+      <!-- Entries Page -->
+      <div id="entriesPage">
+        <div class="stats" id="statsContainer"></div>
+        <div class="filter-bar">
+          <button class="filter-btn active" data-filter="" onclick="filterEntries('')">All</button>
+          <button class="filter-btn" data-filter="pending" onclick="filterEntries('pending')">Pending</button>
+          <button class="filter-btn" data-filter="accepted" onclick="filterEntries('accepted')">Accepted</button>
+          <button class="filter-btn" data-filter="rejected" onclick="filterEntries('rejected')">Rejected</button>
+        </div>
+        <div class="card">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Nama</th><th>Software</th><th>Status</th><th>Tanggal</th><th>Action</th></tr>
+            </thead>
+            <tbody id="entriesTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Entry Detail Page -->
+      <div id="detailPage" style="display:none;">
+        <button class="btn btn-primary" onclick="backToList()" style="margin-bottom:16px;">Back to List</button>
+        <div class="card" id="detailContent"></div>
+      </div>
+
+      <!-- Users Page -->
+      <div id="usersPage" style="display:none;">
+        <button class="btn btn-primary" onclick="showCreateUserModal()" style="margin-bottom:16px;">+ Add User</button>
+        <div class="card">
+          <table>
+            <thead><tr><th>ID</th><th>Username</th><th>Full Name</th><th>Role</th><th>Action</th></tr></thead>
+            <tbody id="usersTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Notifications Page -->
+      <div id="notificationsPage" style="display:none;">
+        <div class="card">
+          <table>
+            <thead><tr><th>ID</th><th>Entry</th><th>Type</th><th>Recipient</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+            <tbody id="notifTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bot Status Page -->
+      <div id="botPage" style="display:none;">
+        <div class="card" id="botStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('token');
+    let currentUser = null;
+    let currentFilter = '';
+
+    // API helper
+    async function api(url, options = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(url, { ...options, headers });
+      const data = await res.json();
+      if (res.status === 401) { logout(); throw new Error('Unauthorized'); }
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    // Login
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('loginError');
+      errEl.style.display = 'none';
+      try {
+        const res = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: document.getElementById('loginUsername').value,
+            password: document.getElementById('loginPassword').value
+          })
+        });
+        if (res.ok) {
+          token = res.data.data.token;
+          currentUser = res.data.data.user;
+          localStorage.setItem('token', token);
+          showApp();
+        } else {
+          errEl.textContent = res.data.message;
+          errEl.style.display = 'block';
+        }
+      } catch (err) {
+        errEl.textContent = 'Connection failed';
+        errEl.style.display = 'block';
+      }
+    });
+
+    function logout() {
+      token = null;
+      currentUser = null;
+      localStorage.removeItem('token');
+      document.getElementById('loginPage').style.display = 'flex';
+      document.getElementById('appPage').style.display = 'none';
+    }
+
+    async function showApp() {
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('appPage').style.display = 'block';
+      document.getElementById('userInfo').textContent = `${currentUser.full_name} (${currentUser.role})`;
+      
+      // Show admin nav items
+      if (currentUser.role === 'admin') {
+        document.getElementById('navUsers').style.display = 'block';
+        document.getElementById('navNotif').style.display = 'block';
+        document.getElementById('navBot').style.display = 'block';
+      }
+      
+      loadEntries();
+    }
+
+    function showPage(page) {
+      document.querySelectorAll('[data-page]').forEach(a => a.classList.remove('active'));
+      document.querySelector(`[data-page="${page}"]`).classList.add('active');
+      
+      ['entriesPage', 'detailPage', 'usersPage', 'notificationsPage', 'botPage'].forEach(p => {
+        document.getElementById(p).style.display = 'none';
+      });
+      
+      const titles = { entries: 'Entries', users: 'Manage Users', notifications: 'Notifications', bot: 'Bot Status' };
+      document.getElementById('pageTitle').textContent = titles[page] || 'Entries';
+      document.getElementById(page + 'Page').style.display = 'block';
+      
+      if (page === 'entries') loadEntries();
+      if (page === 'users') loadUsers();
+      if (page === 'notifications') loadNotifications();
+      if (page === 'bot') loadBotStatus();
+    }
+
+    // Entries
+    async function loadEntries() {
+      const res = await api(`/api/judge/entries${currentFilter ? '?status=' + currentFilter : ''}`);
+      if (!res.ok) return;
+      
+      const { entries, counts } = res.data.data;
+      
+      // Stats
+      document.getElementById('statsContainer').innerHTML = `
+        <div class="stat-card"><div class="number">${counts.pending}</div><div class="label">Pending</div></div>
+        <div class="stat-card"><div class="number">${counts.accepted}</div><div class="label">Accepted</div></div>
+        <div class="stat-card"><div class="number">${counts.rejected}</div><div class="label">Rejected</div></div>
+      `;
+      
+      // Table
+      document.getElementById('entriesTable').innerHTML = entries.map(e => `
+        <tr>
+          <td>${e.entry_code}</td>
+          <td>${e.name}</td>
+          <td>${e.software}</td>
+          <td><span class="badge badge-${e.status}">${e.status}</span></td>
+          <td>${new Date(e.submitted_at).toLocaleDateString('id-ID')}</td>
+          <td><button class="btn btn-primary btn-sm" onclick="viewDetail(${e.id})">View</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function filterEntries(status) {
+      currentFilter = status;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector(`[data-filter="${status}"]`).classList.add('active');
+      loadEntries();
+    }
+
+    async function viewDetail(id) {
+      const res = await api(`/api/judge/entries/${id}`);
+      if (!res.ok) return;
+      const e = res.data.data;
+      
+      document.getElementById('entriesPage').style.display = 'none';
+      document.getElementById('detailPage').style.display = 'block';
+      document.getElementById('pageTitle').textContent = `Entry ${e.entry_code}`;
+      
+      let actions = '';
+      if (e.status === 'pending') {
+        actions = `
+          <div style="margin-top:20px;padding-top:20px;border-top:1px solid #e5e7eb;">
+            <h4 style="margin-bottom:12px;">Judge Decision</h4>
+            <div class="form-group">
+              <label>Note (optional)</label>
+              <textarea id="judgeNote" placeholder="Catatan penilaian..."></textarea>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-success" onclick="judgeAction(${e.id},'accept')">Accept</button>
+              <button class="btn btn-danger" onclick="judgeAction(${e.id},'reject')">Reject</button>
+            </div>
+          </div>
+        `;
+      }
+      
+      document.getElementById('detailContent').innerHTML = `
+        <div class="detail-row"><div class="detail-label">Entry Code</div><div class="detail-value">${e.entry_code}</div></div>
+        <div class="detail-row"><div class="detail-label">Nama</div><div class="detail-value">${e.name}</div></div>
+        <div class="detail-row"><div class="detail-label">Umur</div><div class="detail-value">${e.age}</div></div>
+        <div class="detail-row"><div class="detail-label">WhatsApp</div><div class="detail-value">${e.whatsapp}</div></div>
+        <div class="detail-row"><div class="detail-label">Software</div><div class="detail-value">${e.software}</div></div>
+        <div class="detail-row"><div class="detail-label">Link Edit</div><div class="detail-value"><a href="${e.edit_link}" target="_blank">${e.edit_link}</a></div></div>
+        <div class="detail-row"><div class="detail-label">Catatan</div><div class="detail-value">${e.notes || '-'}</div></div>
+        <div class="detail-row"><div class="detail-label">Status</div><div class="detail-value"><span class="badge badge-${e.status}">${e.status}</span></div></div>
+        <div class="detail-row"><div class="detail-label">Submitted</div><div class="detail-value">${new Date(e.submitted_at).toLocaleString('id-ID')}</div></div>
+        ${e.judge_name ? `<div class="detail-row"><div class="detail-label">Judged By</div><div class="detail-value">${e.judge_name}</div></div>` : ''}
+        ${e.judge_note ? `<div class="detail-row"><div class="detail-label">Judge Note</div><div class="detail-value">${e.judge_note}</div></div>` : ''}
+        ${e.judged_at ? `<div class="detail-row"><div class="detail-label">Judged At</div><div class="detail-value">${new Date(e.judged_at).toLocaleString('id-ID')}</div></div>` : ''}
+        ${actions}
+      `;
+    }
+
+    function backToList() {
+      document.getElementById('detailPage').style.display = 'none';
+      document.getElementById('entriesPage').style.display = 'block';
+      document.getElementById('pageTitle').textContent = 'Entries';
+      loadEntries();
+    }
+
+    async function judgeAction(id, action) {
+      const note = document.getElementById('judgeNote').value;
+      const res = await api(`/api/judge/entries/${id}/${action}`, {
+        method: 'PUT',
+        body: JSON.stringify({ judge_note: note })
+      });
+      if (res.ok) {
+        alert(`Entry ${action === 'accept' ? 'accepted' : 'rejected'} successfully!`);
+        viewDetail(id);
+      } else {
+        alert('Error: ' + res.data.message);
+      }
+    }
+
+    // Users (Admin)
+    async function loadUsers() {
+      const res = await api('/api/admin/users');
+      if (!res.ok) return;
+      document.getElementById('usersTable').innerHTML = res.data.data.map(u => `
+        <tr>
+          <td>${u.id}</td>
+          <td>${u.username}</td>
+          <td>${u.full_name}</td>
+          <td><span class="badge badge-${u.role === 'admin' ? 'accepted' : 'pending'}">${u.role}</span></td>
+          <td>
+            <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id},'${u.username}')">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function showCreateUserModal() {
+      document.getElementById('modalContent').innerHTML = `
+        <h3>Add New User</h3>
+        <div class="error-msg" id="userError"></div>
+        <div class="form-group"><label>Username</label><input id="newUsername" required></div>
+        <div class="form-group"><label>Password</label><input id="newPassword" type="password" required></div>
+        <div class="form-group"><label>Full Name</label><input id="newFullName" required></div>
+        <div class="form-group"><label>Role</label><select id="newRole"><option value="judge">Judge</option><option value="admin">Admin</option></select></div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" onclick="createUser()">Create</button>
+          <button class="btn" style="background:#e5e7eb;" onclick="closeModal()">Cancel</button>
+        </div>
+      `;
+      document.getElementById('modalOverlay').style.display = 'flex';
+    }
+
+    async function createUser() {
+      const res = await api('/api/admin/users', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: document.getElementById('newUsername').value,
+          password: document.getElementById('newPassword').value,
+          full_name: document.getElementById('newFullName').value,
+          role: document.getElementById('newRole').value
+        })
+      });
+      if (res.ok) { closeModal(); loadUsers(); }
+      else { document.getElementById('userError').textContent = res.data.message; document.getElementById('userError').style.display = 'block'; }
+    }
+
+    async function deleteUser(id, username) {
+      if (!confirm(`Delete user "${username}"?`)) return;
+      const res = await api(`/api/admin/users/${id}`, { method: 'DELETE' });
+      if (res.ok) loadUsers();
+      else alert(res.data.message);
+    }
+
+    // Notifications (Admin)
+    async function loadNotifications() {
+      const res = await api('/api/admin/notifications');
+      if (!res.ok) return;
+      document.getElementById('notifTable').innerHTML = res.data.data.map(n => `
+        <tr>
+          <td>${n.id}</td>
+          <td>#${n.entry_id}</td>
+          <td>${n.type}</td>
+          <td>${n.recipient}</td>
+          <td><span class="notif-status notif-${n.status}"></span>${n.status}</td>
+          <td>${new Date(n.created_at).toLocaleString('id-ID')}</td>
+          <td>${n.status === 'failed' ? `<button class="btn btn-primary btn-sm" onclick="retryNotif(${n.id})">Retry</button>` : '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function retryNotif(id) {
+      const res = await api(`/api/admin/notifications/${id}/retry`, { method: 'POST' });
+      if (res.ok) loadNotifications();
+      else alert(res.data.message);
+    }
+
+    // Bot Status (Admin)
+    async function loadBotStatus() {
+      const res = await api('/api/bot/status');
+      if (!res.ok) return;
+      const status = res.data.data;
+      const statusColor = status.status === 'connected' ? '#059669' : '#dc2626';
+      document.getElementById('botStatus').innerHTML = `
+        <h3>WhatsApp Bot Status</h3>
+        <p style="margin:16px 0;font-size:18px;">
+          <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${statusColor};margin-right:8px;"></span>
+          <strong>${status.status.toUpperCase()}</strong>
+        </p>
+        ${status.status === 'qr_waiting' ? '<p>QR Code available. Use POST /api/bot/pair to retrieve.</p>' : ''}
+        <button class="btn btn-primary" onclick="loadBotStatus()" style="margin-top:12px;">Refresh</button>
+      `;
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').style.display = 'none';
+    }
+
+    // Init
+    if (token) {
+      api('/api/auth/me').then(res => {
+        if (res.ok) { currentUser = res.data.data; showApp(); }
+        else logout();
+      }).catch(logout);
+    }
+  </script>
+</body>
+</html>
